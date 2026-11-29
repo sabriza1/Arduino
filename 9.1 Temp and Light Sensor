@@ -1,0 +1,84 @@
+#include <Wire.h>
+#include <Adafruit_LiquidCrystal.h>
+
+
+Adafruit_LiquidCrystal lcd(0);
+
+const int tempPin = A0;
+const int lightPin = A1;
+const int potPin = A2;
+const int ledPin = 9;
+const int buzzerPin = 8;
+
+float temperature;
+int lightValue;
+int potValue;
+int tempLimit;
+
+void setup() {
+
+  pinMode(ledPin, OUTPUT);
+  pinMode(buzzerPin, OUTPUT);
+
+  Serial.begin(9600);
+
+  lcd.begin(16, 2);
+
+  lcd.setBacklight(HIGH);
+
+  lcd.setCursor(0, 0);
+  lcd.print("System Starting");
+
+  lcd.setCursor(0, 1);
+  lcd.print("Please wait...");
+
+  delay(1500);
+  lcd.clear();
+}
+
+void loop() {
+
+  int tempValue = analogRead(tempPin);
+  lightValue = analogRead(lightPin);
+  potValue = analogRead(potPin);
+
+  float voltage = tempValue * (5.0 / 1023.0);
+  temperature = (voltage - 0.5) * 100.0;
+
+  tempLimit = map(potValue, 0, 1023, 20, 40);
+
+  bool highTemperature = temperature > tempLimit;
+  bool darkness = lightValue < 300;
+
+  bool alarm = highTemperature || darkness;
+
+  if (alarm) {
+    digitalWrite(ledPin, HIGH);
+    tone(buzzerPin, 1000);
+  }
+  else {
+    digitalWrite(ledPin, LOW);
+    noTone(buzzerPin);
+  }
+
+  lcd.setCursor(0, 0);
+  lcd.print("Temp:");
+  lcd.print(temperature, 1);
+  lcd.print(" C    ");
+
+  lcd.setCursor(0, 1);
+  lcd.print("Light:");
+  lcd.print(lightValue);
+  lcd.print("    ");
+
+  Serial.print("Temp:");
+  Serial.print(temperature);
+
+  Serial.print("\tLimit:");
+  Serial.print(tempLimit);
+
+  Serial.print("\tLight:");
+  Serial.println(lightValue);
+
+  delay(500);
+}
