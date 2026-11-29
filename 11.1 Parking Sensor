@@ -1,0 +1,72 @@
+const int sensorPin = 9;
+const int redPin = 3;
+const int greenPin = 5;
+const int bluePin = 6;
+const int buzzer = 8;
+
+long duration;
+int distance;
+
+void setup() {
+  pinMode(redPin, OUTPUT);
+  pinMode(greenPin, OUTPUT);
+  pinMode(bluePin, OUTPUT);
+
+  pinMode(buzzer, OUTPUT);
+
+  Serial.begin(9600);
+}
+
+void setColor(int red, int green, int blue) {
+  analogWrite(redPin, red);
+  analogWrite(greenPin, green);
+  analogWrite(bluePin, blue);
+}
+
+void loop() {
+
+  pinMode(sensorPin, OUTPUT);
+
+  digitalWrite(sensorPin, LOW);
+  delayMicroseconds(2);
+
+  digitalWrite(sensorPin, HIGH);
+  delayMicroseconds(5);
+
+  digitalWrite(sensorPin, LOW);
+
+  pinMode(sensorPin, INPUT);
+
+  duration = pulseIn(sensorPin, HIGH, 30000);
+
+  if (duration == 0) {
+    distance = 999;
+  } else {
+    distance = duration * 0.034 / 2;
+  }
+
+  Serial.print("Distance: ");
+  Serial.print(distance);
+  Serial.println(" cm");
+
+  if (distance > 30) {
+
+    setColor(0, 255, 0);
+    noTone(buzzer);
+
+  }
+  else if (distance > 15) {
+
+    setColor(255, 255, 0);
+    noTone(buzzer);
+
+  }
+  else {
+
+    setColor(255, 0, 0);
+    tone(buzzer, 1000);
+
+  }
+
+  delay(200);
+}
