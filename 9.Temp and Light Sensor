@@ -1,0 +1,61 @@
+const byte LDR_PIN = A4;
+const byte TEMP_PIN = A0;
+const byte POT_PIN = A2;
+const byte LED_PIN = 7;
+const byte BUZZER_PIN = 4;
+const int LIGHT_THRESHOLD = 400;
+const float MIN_TEMP_C = 0.0;
+const float MAX_TEMP_C = 100.0;
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  int lightValue = analogRead(LDR_PIN);
+  int potValue = analogRead(POT_PIN);
+  int tempRaw = analogRead(TEMP_PIN);
+
+  float voltage = tempRaw * (5.0 / 1023.0);
+  float temperatureC = (voltage - 0.5) * 100.0;
+
+  float thresholdC = MIN_TEMP_C
+
+                    + (potValue / 1023.0)
+                    * (MAX_TEMP_C - MIN_TEMP_C);
+
+  bool isDark = lightValue < LIGHT_THRESHOLD;
+  bool isHot = temperatureC > thresholdC;
+
+  digitalWrite(LED_PIN, isDark ? HIGH : LOW);
+
+  if (isDark || isHot) {
+
+    tone(BUZZER_PIN, 1000);
+
+  } else {
+  
+    noTone(BUZZER_PIN);
+
+  }
+
+  Serial.print("Light: ");
+
+  Serial.print(lightValue);
+  Serial.print(isDark ? " DARK" : " BRIGHT");
+
+  Serial.print(" | Temperature: ");
+
+  Serial.print(temperatureC, 1);
+
+  Serial.print(" C | Threshold: ");
+
+  Serial.print(thresholdC, 1);
+  Serial.println(" C");
+
+
+  delay(100);
+
+}
