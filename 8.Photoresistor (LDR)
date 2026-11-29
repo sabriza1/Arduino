@@ -1,0 +1,69 @@
+const int LDR_PIN = A0;
+const int POT_PIN = A1;
+const int LED_PIN = 9;
+const int BUZZER_PIN = 8;
+const int BUTTON_PIN = 2;
+
+bool alarmState = false;
+bool buzzerMuted = false;
+bool lastButtonState = HIGH;
+
+const int HYSTERESIS = 15;
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+
+  Serial.begin(9600);
+}
+
+void loop() {
+
+  int lightValue = analogRead(LDR_PIN);
+  int potValue = analogRead(POT_PIN);
+  int threshold = map(potValue, 0, 1023, 100, 900);
+  int lowerLimit = threshold - HYSTERESIS;
+  int upperLimit = threshold + HYSTERESIS;
+
+  if (lightValue < lowerLimit) {
+    alarmState = true;
+  }
+
+  if (lightValue > upperLimit) {
+    alarmState = false;
+    buzzerMuted = false;
+  }
+
+  bool buttonState = digitalRead(BUTTON_PIN);
+
+  if (lastButtonState == HIGH && buttonState == LOW) {
+    if (alarmState) {
+      buzzerMuted = !buzzerMuted;
+    }
+    delay(200);
+  }
+
+  lastButtonState = buttonState;
+
+  digitalWrite(LED_PIN, alarmState);
+  if (alarmState && !buzzerMuted) {
+    tone(BUZZER_PIN, 1000);
+  } else {
+    noTone(BUZZER_PIN);
+  }
+
+  Serial.print("Light: ");
+  Serial.print(lightValue);
+
+  Serial.print(" | Threshold: ");
+  Serial.print(threshold);
+
+  Serial.print(" | Alarm: ");
+  Serial.print(alarmState);
+
+  Serial.print(" | Muted: ");
+  Serial.println(buzzerMuted);
+
+  delay(50);
+}
