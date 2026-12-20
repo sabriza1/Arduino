@@ -1,0 +1,149 @@
+
+#include <IRremote.hpp>
+
+#define IR_PIN 11
+#define LED 12
+
+// Первый мотор
+#define ENA 5
+#define IN1 6
+#define IN2 7
+
+// Второй мотор
+#define ENB 10
+#define IN3 8
+#define IN4 9
+
+// Коды пульта
+#define FORWARD  0xF50ABF00
+#define BACKWARD 0xF708BF00
+#define LEFT     0xFB04BF00
+#define RIGHT    0xF906BF00
+#define STOP     0xFA05BF00
+
+void setup() {
+  Serial.begin(9600);
+
+  pinMode(LED, OUTPUT);
+
+  pinMode(ENA, OUTPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+
+  pinMode(ENB, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+
+  IrReceiver.begin(IR_PIN, ENABLE_LED_FEEDBACK);
+
+  stopCar();
+
+  Serial.println("IR Car Ready!");
+}
+
+void forward() {
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+
+  analogWrite(ENA, 200);
+  analogWrite(ENB, 200);
+
+  digitalWrite(LED, HIGH);
+  Serial.println("FORWARD");
+}
+
+void backward() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+
+  analogWrite(ENA, 200);
+  analogWrite(ENB, 200);
+
+  digitalWrite(LED, HIGH);
+  Serial.println("BACKWARD");
+}
+
+void left() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+
+  analogWrite(ENA, 200);
+  analogWrite(ENB, 200);
+
+  digitalWrite(LED, HIGH);
+  Serial.println("LEFT");
+}
+
+void right() {
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+
+  analogWrite(ENA, 200);
+  analogWrite(ENB, 200);
+
+  digitalWrite(LED, HIGH);
+  Serial.println("RIGHT");
+}
+
+void stopCar() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, LOW);
+
+  analogWrite(ENA, 0);
+  analogWrite(ENB, 0);
+
+  digitalWrite(LED, LOW);
+  Serial.println("STOP");
+}
+
+void loop() {
+  if (IrReceiver.decode()) {
+
+    unsigned long code =
+      IrReceiver.decodedIRData.decodedRawData;
+
+    if (code != 0) {
+      Serial.print("Received: 0x");
+      Serial.println(code, HEX);
+
+      switch (code) {
+        case FORWARD:
+          forward();
+          break;
+
+        case BACKWARD:
+          backward();
+          break;
+
+        case LEFT:
+          left();
+          break;
+
+        case RIGHT:
+          right();
+          break;
+
+        case STOP:
+          stopCar();
+          break;
+      }
+    }
+
+    IrReceiver.resume();
+  }
+}
