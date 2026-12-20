@@ -1,0 +1,169 @@
+
+#include <Servo.h>
+
+const int gasSensor = A0;
+const int tempSensor = A1;
+const int lightSensor = A2;
+const int waterSensor = A3;
+const int soilSensor = A4;
+const int pirSensor = 2;
+
+const int buzzer = 3;
+const int kitchenBulb = 5;
+const int ventilationMotor = 6;
+const int musicButton = 7;
+const int servoPin = 9;
+
+Servo curtains;
+
+const int gasLimit = 150;
+const int lightLimit = 300;
+const int waterLimit = 600;
+const float fireLimit = 40.0;
+
+bool rainyWeather = false;
+bool lastButtonState = HIGH;
+bool musicPlaying = false;
+
+int melodyIndex = 0;
+int noteIndex = 0;
+
+unsigned long lastButtonTime = 0;
+unsigned long lastNoteTime = 0;
+
+int sunnyMelody[] = {523, 659, 784, 659, 784, 880};
+int rainyMelody[] = {392, 440, 392, 349, 330, 294};
+
+const int noteDuration = 250;
+const int melodyLength = 6;
+
+void playMusic() {
+  if (musicPlaying && millis() - lastNoteTime >= noteDuration) {
+    noTone(buzzer);
+
+    noteIndex++;
+
+    if (noteIndex >= melodyLength) {
+      musicPlaying = false;
+      noteIndex = 0;
+      return;
+    }
+
+    int frequency = rainyWeather
+      ? rainyMelody[noteIndex]
+      : sunnyMelody[noteIndex];
+
+    tone(buzzer, frequency);
+    lastNoteTime = millis();
+  }
+}
+
+void setup() {
+  Serial.begin(9600);
+
+  pinMode(pirSensor, INPUT);
+  pinMode(buzzer, OUTPUT);
+  pinMode(kitchenBulb, OUTPUT);
+  pinMode(ventilationMotor, OUTPUT);
+  pinMode(musicButton, INPUT_PULLUP);
+
+  curtains.attach(servoPin);
+  curtains.write(0);
+
+  Serial.println("SMART KITCHEN STARTED");
+}
+
+void loop() {
+
+  int gasValue = analogRead(gasSensor);
+  int lightValue = analogRead(lightSensor);
+  int waterValue = analogRead(waterSensor);
+  int soilValue = analogRead(soilSensor);
+  int motion = digitalRead(pirSensor);
+
+  int tempValue = analogRead(tempSensor);
+  float voltage = tempValue * (5.0 / 1023.0);
+  float temperature = (voltage - 0.5) * 100.0;
+
+  bool gasDetected = gasValue > gasLimit;
+  bool fireDetected = temperature > fireLimit;
+  bool waterDetected = waterValue > waterLimit;
+
+  bool danger = gasDetected || fireDetected || waterDetected;
+
+  digitalWrite(ventilationMotor, gasDetected ? HIGH : LOW);
+
+  if (lightValue < lightLimit && motion == HIGH) {
+    digitalWrite(kitchenBulb, HIGH);
+  } else {
+    digitalWrite(kitchenBulb, LOW);
+  }
+
+  if (lightValue < lightLimit) {
+    curtains.write(90);
+  } else {
+    curtains.write(0);
+  }
+
+  bool buttonState = digitalRead(musicButton);
+
+  if (lastButtonState == HIGH &&
+      buttonState == LOW &&
+      millis() - lastButtonTime > 250) {
+
+    lastButtonTime = millis();
+
+    rainyWeather = !rainyWeather;
+    musicPlaying = true;
+    noteIndex = 0;
+
+    noTone(buzzer);
+
+    int frequency = rainyWeather
+      ? rainyMelody[0]
+      : sunnyMelody[0];
+
+    tone(buzzer, frequency);
+    lastNoteTime = millis();
+  }
+
+  lastButtonState = buttonState;
+
+  if (danger) {
+    musicPlaying = false;
+    noTone(buzzer);
+    tone(buzzer, 1000);
+  } else {
+    noTone(buzzer);
+    playMusic();
+  }
+
+  Serial.println("--------------------");
+
+  Serial.print("Gas: ");
+  Serial.println(gasValue);
+
+  Serial.print("Temperature: ");
+  Serial.print(temperature);
+  Serial.println(" C");
+
+  Serial.print("Light: ");
+  Serial.println(lightValue);
+
+  Serial.print("Water: ");
+  Serial.println(waterValue);
+
+  Serial.print("Soil: ");
+  Serial.println(soilValue);
+
+  Serial.print("Motion: ");
+  Serial.println(motion);
+
+  Serial.print("Weather: ");
+  Serial.println(rainyWeather ? "RAINY" : "SUNNY");
+
+  Serial.print("Alarm: ");
+  Serial.println(danger ? "ON" : "OFF");
+
+  delay(50);
+}
